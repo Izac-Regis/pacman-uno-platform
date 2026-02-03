@@ -8,12 +8,13 @@ namespace PacMan.Converters
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
         {
-            if (values.Length == 2 && values[0] is int pos && values[1] is string scaleStr)
+            if (values.Length == 2 && values[0] is int pos)
             {
-                if (int.TryParse(scaleStr, out int scale))
-                {
-                    return pos * scale;
-                }
+                int scale = 0;
+                if (values[1] is int s) scale = s;
+                else if (values[1] is string str && int.TryParse(str, out int parsed)) scale = parsed;
+
+                if (scale > 0) return pos * scale;
             }
             return 0;
         }

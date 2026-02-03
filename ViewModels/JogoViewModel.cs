@@ -33,17 +33,22 @@ namespace PacMan.ViewModels
         {
             _jogoModel = new JogoModel();
             Entidades = new ObservableCollection<EntidadeModel>();
-            
+
             _jogoModel.OnPacmanMoved += AtualizarView;
             _jogoModel.OnPontuacaoChanged += p => PontuacaoTexto = $"Score: {p}";
-            _jogoModel.OnGameOver += () => 
+            _jogoModel.OnGameOver += () =>
             {
                 Services.AudioController.Stop("waka");
                 Services.AudioController.PlayEffect("death");
                 MessageBox.Show("Game Over!");
             };
+            _jogoModel.OnComerPonto += () =>
+            {
+                var ponto = System.Linq.Enumerable.FirstOrDefault(Entidades, e => e.Tipo == TipoEntidade.Ponto && e.X == _jogoModel.Pacman.X && e.Y == _jogoModel.Pacman.Y);
+                if (ponto != null) Entidades.Remove(ponto);
+            };
 
-            MoverCommand = new RelayCommand(param => 
+            MoverCommand = new RelayCommand(param =>
             {
                 if (param is string direcao)
                 {
@@ -70,7 +75,7 @@ namespace PacMan.ViewModels
 
         private void CarregarEntidades()
         {
-            Application.Current.Dispatcher.Invoke(() => 
+            Application.Current.Dispatcher.Invoke(() =>
             {
                 Entidades.Clear();
                 foreach (var p in _jogoModel.Paredes) Entidades.Add(p);
@@ -106,7 +111,7 @@ namespace PacMan.ViewModels
         private void AtualizarIconeSom()
         {
             if (Services.AudioController.IsMuted)
-                SomImagemCaminho = "pack://siteoforigin:,,,/Images/ligarsom.png"; 
+                SomImagemCaminho = "pack://siteoforigin:,,,/Images/ligarsom.png";
             else
                 SomImagemCaminho = "pack://siteoforigin:,,,/Images/desligarsom.png";
         }
@@ -122,11 +127,11 @@ namespace PacMan.ViewModels
 
             if (isMoving)
             {
-                Services.AudioController.PlayLoop("waka"); 
+                Services.AudioController.PlayLoop("waka");
                 if (_animationToggle)
                 {
-                   string dir = _jogoModel.ProximaDirecao ?? "Direita";
-                   pacman.ImagemCaminho = $"pack://siteoforigin:,,,/Images/Pac-man-{dir}.png";
+                    string dir = _jogoModel.ProximaDirecao ?? "Direita";
+                    pacman.ImagemCaminho = $"pack://siteoforigin:,,,/Images/Pac-man-{dir}.png";
                 }
                 else
                 {
@@ -139,11 +144,11 @@ namespace PacMan.ViewModels
                 pacman.ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png";
             }
 
-            foreach(var ghost in _jogoModel.Fantasmas)
+            foreach (var ghost in _jogoModel.Fantasmas)
             {
                 string current = ghost.ImagemCaminho;
-                string baseName = current.Replace(" - movi.png", ".png"); 
-                
+                string baseName = current.Replace(" - movi.png", ".png");
+
                 if (_animationToggle)
                 {
                     ghost.ImagemCaminho = baseName.Replace(".png", " - movi.png");

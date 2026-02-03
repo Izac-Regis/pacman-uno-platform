@@ -10,8 +10,34 @@ namespace PacMan.Models
         public int Pontuacao { get; private set; }
         public int Vidas { get; private set; }
         public bool GameRunning { get; private set; }
-        public int MaxX { get; private set; } = 20;
-        public int MaxY { get; private set; } = 20;
+        public int MaxX { get; private set; }
+        public int MaxY { get; private set; }
+
+
+
+        private readonly int[,] _mapa = new int[,]
+        {
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
+            { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+            { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
+            { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
+            { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+            { 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1 },
+            { 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1 },
+            { 1, 1, 1, 1, 1, 0, 1, 1, 1, 9, 1, 9, 1, 1, 1, 0, 1, 1, 1, 1, 1 },
+            { 9, 9, 9, 9, 1, 0, 1, 9, 9, 9, 9, 9, 9, 9, 1, 0, 1, 9, 9, 9, 9 },
+            { 1, 1, 1, 1, 1, 0, 1, 9, 1, 1, 9, 1, 1, 9, 1, 0, 1, 1, 1, 1, 1 },
+            { 0, 0, 0, 0, 0, 0, 0, 9, 1, 9, 9, 9, 1, 9, 0, 0, 0, 0, 0, 0, 0 },
+            { 1, 1, 1, 1, 1, 0, 1, 9, 1, 1, 1, 1, 1, 9, 1, 0, 1, 1, 1, 1, 1 },
+            { 9, 9, 9, 9, 1, 0, 1, 9, 9, 9, 9, 9, 9, 9, 1, 0, 1, 9, 9, 9, 9 },
+            { 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 1, 1, 1 },
+            { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+            { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
+            { 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1 },
+            { 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1 },
+            { 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1 },
+            { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }
+        };
 
         public EntidadeModel Pacman { get; private set; }
         public List<EntidadeModel> Paredes { get; private set; }
@@ -32,41 +58,57 @@ namespace PacMan.Models
 
         public JogoModel()
         {
-            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 10, ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png" };
+            MaxY = _mapa.GetLength(0);
+            MaxX = _mapa.GetLength(1);
+
             Paredes = new List<EntidadeModel>();
             Pontos = new List<EntidadeModel>();
             Fantasmas = new List<EntidadeModel>();
 
+            InicializarMapa();
+
+
+
+            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 16, ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png" };
+
             var colors = new[] { "red", "blue", "pink", "orange" };
-            for(int i = 0; i < 4; i++)
+            for (int i = 0; i < 4; i++)
             {
-                Fantasmas.Add(new EntidadeModel 
-                { 
-                    Tipo = TipoEntidade.Fantasma, 
-                    X = 9 + i, 
+                Fantasmas.Add(new EntidadeModel
+                {
+                    Tipo = TipoEntidade.Fantasma,
+                    X = 9 + (i % 3),
                     Y = 9,
                     ImagemCaminho = $"pack://siteoforigin:,,,/Images/pixel-ghost-{colors[i]}.png"
                 });
             }
 
-            for (int x = 0; x < MaxX; x++)
-            {
-                Paredes.Add(new EntidadeModel { Tipo = TipoEntidade.Parede, X = x, Y = 0 });
-                Paredes.Add(new EntidadeModel { Tipo = TipoEntidade.Parede, X = x, Y = MaxY - 1 });
-            }
+            _gameTimer = new System.Timers.Timer(200);
+            _gameTimer.Elapsed += GameLoop;
+        }
+
+        private void InicializarMapa()
+        {
+            Paredes.Clear();
+            Pontos.Clear();
+
             for (int y = 0; y < MaxY; y++)
             {
-                Paredes.Add(new EntidadeModel { Tipo = TipoEntidade.Parede, X = 0, Y = y });
-                Paredes.Add(new EntidadeModel { Tipo = TipoEntidade.Parede, X = MaxX - 1, Y = y });
+                for (int x = 0; x < MaxX; x++)
+                {
+                    int valor = _mapa[y, x];
+                    if (valor == 1)
+                    {
+                        Paredes.Add(new EntidadeModel { Tipo = TipoEntidade.Parede, X = x, Y = y });
+                    }
+                    else if (valor == 0)
+                    {
+                        Pontos.Add(new EntidadeModel { Tipo = TipoEntidade.Ponto, X = x, Y = y });
+                    }
+
+
+                }
             }
-            
-            var rng = new Random();
-            for(int i=0; i<30; i++)
-            {
-                 Pontos.Add(new EntidadeModel { Tipo = TipoEntidade.Ponto, X = rng.Next(1, MaxX-1), Y = rng.Next(1, MaxY-1) });
-            }
-            _gameTimer = new System.Timers.Timer(200); 
-            _gameTimer.Elapsed += GameLoop;
         }
 
         public void IniciarJogo()
@@ -86,19 +128,19 @@ namespace PacMan.Models
         public void ProcessarMovimento()
         {
             if (Pacman == null) return;
-            
+
             MoverEntidade(Pacman, ProximaDirecao);
 
             var rng = new Random();
             string[] dirs = { "Cima", "Baixo", "Esquerda", "Direita" };
-            foreach(var ghost in Fantasmas)
+            foreach (var ghost in Fantasmas)
             {
-                 if(rng.NextDouble() > 0.6)
-                 {
+                if (rng.NextDouble() > 0.6)
+                {
                     MoverEntidade(ghost, dirs[rng.Next(dirs.Length)]);
-                 }
+                }
             }
-            
+
             CheckCollisions();
             OnPacmanMoved?.Invoke();
         }
@@ -144,7 +186,7 @@ namespace PacMan.Models
         {
             if (Vidas > 0)
                 Vidas--;
-            
+
             if (Vidas == 0)
             {
                 GameRunning = false;
@@ -154,7 +196,7 @@ namespace PacMan.Models
             else
             {
                 Pacman.X = 10;
-                Pacman.Y = 10;
+                Pacman.Y = 16;
                 Pacman.ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png";
             }
         }
