@@ -1,0 +1,101 @@
+<UserControl x:Class="PacMan.Views.TelaJogo"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:PacMan.Views"
+             xmlns:models="clr-namespace:PacMan.Models"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="450"
+             Focusable="True">
+    
+    <UserControl.InputBindings>
+        <KeyBinding Key="Up" Command="{Binding MoverCommand}" CommandParameter="Cima"/>
+        <KeyBinding Key="Down" Command="{Binding MoverCommand}" CommandParameter="Baixo"/>
+        <KeyBinding Key="Left" Command="{Binding MoverCommand}" CommandParameter="Esquerda"/>
+        <KeyBinding Key="Right" Command="{Binding MoverCommand}" CommandParameter="Direita"/>
+    </UserControl.InputBindings>
+
+    <Grid Background="Black">
+        <TextBlock Text="{Binding PontuacaoTexto}" Foreground="White" FontSize="20" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Panel.ZIndex="10"/>
+
+        <ItemsControl ItemsSource="{Binding Entidades}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Canvas Width="400" Height="400" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemContainerStyle>
+                <Style TargetType="ContentPresenter">
+                    <Setter Property="Canvas.Left">
+                        <Setter.Value>
+                            <MultiBinding Converter="{StaticResource PositionConverter}">
+                                <Binding Path="PosX"/>
+                                <Binding Source="20"/>
+                            </MultiBinding>
+                        </Setter.Value>
+                    </Setter>
+                    <Setter Property="Canvas.Top">
+                        <Setter.Value>
+                            <MultiBinding Converter="{StaticResource PositionConverter}">
+                                <Binding Path="PosY"/>
+                                <Binding Source="20"/>
+                            </MultiBinding>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ItemsControl.ItemContainerStyle>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Grid Width="20" Height="20">
+                        <Rectangle x:Name="ShapeRep">
+                            <Rectangle.Style>
+                                <Style TargetType="Rectangle">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Tipo}" Value="Parede">
+                                            <Setter Property="Fill" Value="Blue"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tipo}" Value="Ponto">
+                                            <Setter Property="Fill" Value="White"/>
+                                            <Setter Property="Width" Value="6"/>
+                                            <Setter Property="Height" Value="6"/>
+                                            <Setter Property="Margin" Value="7"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tipo}" Value="SuperPonto">
+                                            <Setter Property="Fill" Value="White"/>
+                                            <Setter Property="Width" Value="12"/>
+                                            <Setter Property="Height" Value="12"/>
+                                            <Setter Property="Margin" Value="4"/>
+                                            <Setter Property="RadiusX" Value="10"/>
+                                            <Setter Property="RadiusY" Value="10"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tipo}" Value="Pacman">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding Tipo}" Value="Fantasma">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Rectangle.Style>
+                        </Rectangle>
+
+                        <Image x:Name="SpriteRep" Source="{Binding ImagemCaminho}" Visibility="Collapsed" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Tipo}" Value="Pacman">
+                            <Setter TargetName="SpriteRep" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Tipo}" Value="Fantasma">
+                            <Setter TargetName="SpriteRep" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button Command="{Binding AlternarSomCommand}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="20" Background="Transparent" BorderThickness="0">
+            <Image Source="{Binding SomImagemCaminho}" Width="50" Height="50" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Button>
+    </Grid>
+</UserControl>
