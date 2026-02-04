@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.UI.Xaml.Controls;
 using PacManUno.Views;
 using PacManUno.ViewModels;
@@ -13,13 +13,13 @@ namespace PacManUno
             this.Loaded += MainPage_Loaded;
         }
 
-        private void MainPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+        private void MainPage_Loaded(object? sender, Microsoft.UI.Xaml.RoutedEventArgs e)
         {
             RootFrame.Navigated += RootFrame_Navigated;
-            NavigateToMenu();
+            DispatcherQueue.TryEnqueue(() => NavigateToMenu());
         }
 
-        private void RootFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+        private void RootFrame_Navigated(object? sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
         {
             if (e.Content is TelaMenu menuPage)
             {
@@ -27,7 +27,6 @@ namespace PacManUno
                 menuPage.ViewModel.RequestShowScores += (s, args) => RootFrame.Navigate(typeof(TelaRecordes));
                 menuPage.ViewModel.RequestExit += (s, args) =>
                 {
-                    Application.Current.Exit();
                     Environment.Exit(0);
                 };
             }
@@ -39,3 +38,4 @@ namespace PacManUno
         }
     }
 }
+

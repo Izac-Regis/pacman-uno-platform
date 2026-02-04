@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Timers;
 
@@ -6,7 +6,7 @@ namespace PacManUno.Models
 {
     public class JogoModel
     {
-        private System.Timers.Timer _gameTimer;
+        private System.Timers.Timer _gameTimer = null!;
         public int Pontuacao { get; private set; }
         public int Vidas { get; private set; }
         public bool GameRunning { get; set; }
@@ -37,17 +37,25 @@ namespace PacManUno.Models
             { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }
         };
 
-        public EntidadeModel Pacman { get; private set; }
-        public List<EntidadeModel> Paredes { get; private set; }
-        public List<EntidadeModel> Pontos { get; private set; }
-        public List<EntidadeModel> Fantasmas { get; private set; }
+        public EntidadeModel Pacman { get; private set; } = null!;
+        public List<EntidadeModel> Paredes { get; private set; } = null!;
+        public List<EntidadeModel> Pontos { get; private set; } = null!;
+        public List<EntidadeModel> Fantasmas { get; private set; } = null!;
 
-        public event Action OnPacmanMoved;
-        public event Action<string> OnPontuacaoChanged;
-        public event Action OnGameOver;
-        public event Action OnComerPonto;
+        public event Action? OnPacmanMoved;
+        public event Action<string>? OnPontuacaoChanged;
+        public event Action? OnGameOver;
+        public event Action? OnComerPonto;
+        public event Action? OnComerSuperPonto;
+        public event Action? OnComerFantasma;
+        public event Action<EntidadeModel>? OnPontoRemovido;
+        public event Action? OnPacmanMovedSuccessfully;
+        public event Action? OnPacmanStopped;
+        public event Action? OnEatingStarted;
+        public event Action? OnEatingStopped;
+        public event Action<int>? OnVidasChanged;
 
-        public string ProximaDirecao { get; set; }
+        public string ProximaDirecao { get; set; } = string.Empty;
 
         public void DefinirDirecao(string direcao)
         {
@@ -111,9 +119,11 @@ namespace PacManUno.Models
             Vidas = 3;
             GameRunning = true;
             _gameTimer.Start();
+            ProximaDirecao = "Direita";
+            OnVidasChanged?.Invoke(Vidas);
         }
 
-        private void GameLoop(object sender, ElapsedEventArgs e)
+        private void GameLoop(object? sender, ElapsedEventArgs e)
         {
             if (!GameRunning) return;
             ProcessarMovimento();
@@ -123,7 +133,25 @@ namespace PacManUno.Models
         {
             if (Pacman == null) return;
 
-            MoverEntidade(Pacman, ProximaDirecao);
+            bool moveu = MoverEntidade(Pacman, ProximaDirecao);
+            if (moveu)
+            {
+                OnPacmanMovedSuccessfully?.Invoke();
+            }
+            else if (!string.IsNullOrEmpty(ProximaDirecao))
+            {
+                OnPacmanStopped?.Invoke();
+            }
+
+            bool comeu = CheckCollisions();
+            if (comeu)
+            {
+                OnEatingStarted?.Invoke();
+            }
+            else
+            {
+                OnEatingStopped?.Invoke();
+            }
 
             var rng = new Random();
             string[] dirs = { "Cima", "Baixo", "Esquerda", "Direita" };
@@ -139,8 +167,9 @@ namespace PacManUno.Models
             OnPacmanMoved?.Invoke();
         }
 
-        private void MoverEntidade(EntidadeModel ent, string direcao)
+        private bool MoverEntidade(EntidadeModel ent, string direcao)
         {
+            if (string.IsNullOrEmpty(direcao)) return false;
             int dx = 0, dy = 0;
             switch (direcao)
             {
@@ -165,34 +194,50 @@ namespace PacManUno.Models
             int nx = ent.X + dx;
             int ny = ent.Y + dy;
 
+            
+            if (nx < 0) nx = MaxX - 1;
+            else if (nx >= MaxX) nx = 0;
+
             if (!Paredes.Exists(p => p.X == nx && p.Y == ny))
             {
                 ent.X = nx;
                 ent.Y = ny;
+                return true;
             }
+            return false;
         }
 
-        private void CheckCollisions()
+        private bool CheckCollisions()
         {
+            bool comeu = false;
             var ponto = Pontos.Find(p => p.X == Pacman.X && p.Y == Pacman.Y);
             if (ponto != null)
             {
+                comeu = true;
                 Pontos.Remove(ponto);
+                OnPontoRemovido?.Invoke(ponto);
                 int pointsToAdd = ponto.Tipo == TipoEntidade.SuperPonto ? 50 : 10;
                 AdicionarPontos(pointsToAdd);
-                OnComerPonto?.Invoke();
+                if (ponto.Tipo == TipoEntidade.SuperPonto)
+                    OnComerSuperPonto?.Invoke();
+                else
+                    OnComerPonto?.Invoke();
             }
 
             if (Fantasmas.Exists(g => g.X == Pacman.X && g.Y == Pacman.Y))
             {
+                OnComerFantasma?.Invoke();
                 PerderVida();
             }
+            return comeu;
         }
 
         public void PerderVida()
         {
             if (Vidas > 0)
                 Vidas--;
+
+            OnVidasChanged?.Invoke(Vidas);
 
             if (Vidas == 0)
             {
@@ -223,3 +268,4 @@ namespace PacManUno.Models
         }
     }
 }
+

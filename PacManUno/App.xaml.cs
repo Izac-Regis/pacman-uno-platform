@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.Extensions.Logging;
 using Uno.Resizetizer;
 #if WINDOWS
@@ -13,6 +13,7 @@ public partial class App : Application
 {
     public App()
     {
+        InitializeLogging();
         this.InitializeComponent();
     }
 
@@ -21,9 +22,9 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         MainWindow = new Window();
-#if DEBUG
-        MainWindow.UseStudio();
-#endif
+
+
+
 
         if (MainWindow.Content is not Frame rootFrame)
         {
@@ -39,21 +40,24 @@ public partial class App : Application
             rootFrame.Navigate(typeof(MainPage), args.Arguments);
         }
 
-        MainWindow.SetWindowIcon();
-        MainWindow.Activate();
+        MainWindow?.SetWindowIcon();
+        MainWindow?.Activate();
 #if WINDOWS
         try
         {
-            var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow);
-            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
-            var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
-            appWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+            if (MainWindow != null)
+            {
+                var hWnd = WinRT.Interop.WindowNative.GetWindowHandle(MainWindow);
+                var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hWnd);
+                var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
+                appWindow.SetPresenter(Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen);
+            }
         }
         catch { }
 #endif
     }
 
-    void OnNavigationFailed(object sender, NavigationFailedEventArgs e)
+    void OnNavigationFailed(object? sender, NavigationFailedEventArgs e)
     {
         throw new InvalidOperationException($"Failed to load {e.SourcePageType.FullName}: {e.Exception}");
     }
@@ -78,6 +82,10 @@ public partial class App : Application
             builder.AddFilter("Uno", LogLevel.Warning);
             builder.AddFilter("Windows", LogLevel.Warning);
             builder.AddFilter("Microsoft", LogLevel.Warning);
+            builder.AddFilter("Uno.UI.RemoteControl", LogLevel.None);
+            builder.AddFilter("Uno.UI.HotDesign", LogLevel.None);
+            builder.AddFilter("Windows.ApplicationModel.Core", LogLevel.None);
+            builder.AddFilter("Microsoft.UI.Xaml.Controls.MediaPlayerElement", LogLevel.None);
         });
 
         global::Uno.Extensions.LogExtensionPoint.AmbientLoggerFactory = factory;
@@ -88,3 +96,4 @@ public partial class App : Application
 #endif
     }
 }
+

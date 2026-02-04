@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace PacManUno.Models
 {
@@ -9,3 +9,4 @@ namespace PacManUno.Models
         public DateTime Date { get; set; }
     }
 }
+

@@ -1,4 +1,4 @@
-using Uno.UI.Hosting;
+﻿using Uno.UI.Hosting;
 
 namespace PacManUno;
 
@@ -20,3 +20,4 @@ internal class Program
         host.Run();
     }
 }
+

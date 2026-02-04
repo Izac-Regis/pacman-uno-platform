@@ -9,7 +9,7 @@
     Background="Black">
 
     <Grid>
-        <Image Source="ms-appx:///Assets/Tela-Inicial-Menu.png" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Opacity="0.5"/>
+        <Image Source="ms-appx:///Assets/Images/Tela-Inicial-Menu.png" Stretch="UniformToFill" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Opacity="0.5"/>
 
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="20">
             <Grid HorizontalAlignment="Center" Margin="0,0,0,20">

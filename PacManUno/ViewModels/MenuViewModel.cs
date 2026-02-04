@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -10,11 +10,11 @@ namespace PacManUno.ViewModels
 {
     public class MenuViewModel : INotifyPropertyChanged
     {
-        public event EventHandler RequestStartGame;
-        public event EventHandler RequestShowScores;
-        public event EventHandler RequestExit;
+        public event EventHandler? RequestStartGame;
+        public event EventHandler? RequestShowScores;
+        public event EventHandler? RequestExit;
 
-        private string _somImagemCaminho;
+        private string _somImagemCaminho = string.Empty;
         public string SomImagemCaminho
         {
             get => _somImagemCaminho;
@@ -46,7 +46,7 @@ namespace PacManUno.ViewModels
 
         public MenuViewModel()
         {
-            SomImagemCaminho = !AudioController.IsMuted ? "ms-appx:///Assets/desligarsom.png" : "ms-appx:///Assets/ligarsom.png";
+            SomImagemCaminho = !AudioController.IsMuted ? "ms-appx:///Assets/Images/desligarsom.png" : "ms-appx:///Assets/Images/ligarsom.png";
 
             IniciarJogoCommand = new RelayCommand(ExecuteIniciarJogo);
             AlternarSomCommand = new RelayCommand(ExecuteAlternarSom);
@@ -67,39 +67,40 @@ namespace PacManUno.ViewModels
             Recordes = list;
         }
 
-        private void ExecuteIniciarJogo(object obj)
+        private void ExecuteIniciarJogo(object? obj)
         {
             RequestStartGame?.Invoke(this, EventArgs.Empty);
         }
 
-        private void ExecuteAlternarSom(object obj)
+        private void ExecuteAlternarSom(object? obj)
         {
-            AudioController.ToggleMute();
+            AudioController.ToggleMute("Start-Music.wav");
             AtualizarIconeSom();
         }
 
         private void AtualizarIconeSom()
         {
             if (AudioController.IsMuted)
-                SomImagemCaminho = "ms-appx:///Assets/ligarsom.png";
+                SomImagemCaminho = "ms-appx:///Assets/Images/ligarsom.png";
             else
-                SomImagemCaminho = "ms-appx:///Assets/desligarsom.png";
+                SomImagemCaminho = "ms-appx:///Assets/Images/desligarsom.png";
         }
 
-        private void ExecuteSair(object obj)
+        private void ExecuteSair(object? obj)
         {
             RequestExit?.Invoke(this, EventArgs.Empty);
         }
 
-        private void ExecuteVerRecordes(object obj)
+        private void ExecuteVerRecordes(object? obj)
         {
             RequestShowScores?.Invoke(this, EventArgs.Empty);
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
-        protected void OnPropertyChanged([CallerMemberName] string propertyName = null)
+        public event PropertyChangedEventHandler? PropertyChanged;
+        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
     }
 }
+

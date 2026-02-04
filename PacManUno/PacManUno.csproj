@@ -1,6 +1,6 @@
 <Project Sdk="Uno.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>net10.0-android;net10.0-ios;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <TargetFrameworks>net10.0-desktop</TargetFrameworks>
 
     <OutputType>Exe</OutputType>
     <UnoSingleProject>true</UnoSingleProject>
@@ -23,7 +23,13 @@
     -->
     <UnoFeatures>
       SkiaRenderer;
+      MediaElement;
     </UnoFeatures>
+    <UnoHotReloadEnabled>false</UnoHotReloadEnabled>
+    <UnoDisableRemoteControl>true</UnoDisableRemoteControl>
   </PropertyGroup>
-
+  <ItemGroup>
+    <UnoIcon Include="Assets\Icons\icon.svg" ForegroundFile="Assets\Icons\icon_foreground.svg" Color="#0063B1" />
+    <UnoSplashScreen Include="Assets\Splash\splash_screen.svg" Color="#0063B1" />
+  </ItemGroup>
 </Project>

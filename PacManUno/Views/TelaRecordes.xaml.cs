@@ -1,6 +1,6 @@
-using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
+﻿using Microsoft.UI.Xaml.Controls;
 using PacManUno.ViewModels;
+using PacManUno.Services;
 
 namespace PacManUno.Views
 {
@@ -9,12 +9,19 @@ namespace PacManUno.Views
         public TelaRecordes()
         {
             this.InitializeComponent();
-            this.DataContext = new MenuViewModel(); // Reusing MenuViewModel as it has the list
+            this.DataContext = new MenuViewModel(); 
         }
 
-        private void BtnVoltar_Click(object sender, RoutedEventArgs e)
+        protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+        {
+            base.OnNavigatedTo(e);
+            AudioController.StopMusic();
+        }
+
+        private void BtnVoltar_Click(object? sender, RoutedEventArgs e)
         {
             this.Frame.GoBack();
         }
     }
 }
+

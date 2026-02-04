@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using PacManUno.Models;
 using PacManUno.Services;
+using PacManUno.ViewModels;
 using Windows.System;
 
 namespace PacManUno.Views
@@ -15,13 +16,16 @@ namespace PacManUno.Views
     public sealed partial class TelaJogo : Page
     {
         private JogoModel _jogo;
-        private Image _pacmanImage;
-        private List<UIElement> _pontosVisuais = new List<UIElement>();
+        private Image? _pacmanImage;
+        private Dictionary<EntidadeModel, UIElement> _pontosVisuais = new Dictionary<EntidadeModel, UIElement>();
         private List<Image> _ghostImages = new List<Image>();
+        private Dictionary<string, BitmapImage> _imageCache = new Dictionary<string, BitmapImage>();
+        private const int BlockSize = 30;
 
         public TelaJogo()
         {
             this.InitializeComponent();
+            this.DataContext = new MenuViewModel();
             this.Loaded += TelaJogo_Loaded;
 
             _jogo = new JogoModel();
@@ -31,27 +35,47 @@ namespace PacManUno.Views
             {
                 DispatcherQueue.TryEnqueue(() => ScoreText.Text = $"Score: {pontuacao}");
             };
-
-            DrawWalls();
-            DrawPoints();
-            DrawPacman();
-            DrawGhosts();
-            _jogo.IniciarJogo();
+            _jogo.OnComerFantasma += () => AudioController.PlayEffect("Eating-The-Ghost.wav");
+            _jogo.OnComerPonto += () => AudioController.PlayEffect("Eating-The-Pac-dots.wav");
+            _jogo.OnPontoRemovido += RemoverPontoVisual;
+            _jogo.OnEatingStarted += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
+            _jogo.OnEatingStopped += () => AudioController.StopAmbient();
+            _jogo.OnVidasChanged += (vidas) => DispatcherQueue.TryEnqueue(() => UpdateLivesUI(vidas));
         }
 
-        private void TelaJogo_Loaded(object sender, RoutedEventArgs e)
+        private void TelaJogo_Loaded(object? sender, RoutedEventArgs e)
         {
-            // Set focus to capture keyboard events
+            
             var content = this.Content as FrameworkElement;
             if (content != null)
             {
                 content.Focus(FocusState.Programmatic);
                 content.KeyDown += TelaJogo_KeyDown;
             }
+
+            
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                
+                await System.Threading.Tasks.Task.Delay(100);
+                if (content != null) content.Focus(FocusState.Programmatic);
+
+                DrawWalls();
+                DrawPoints();
+                DrawPacman();
+                DrawGhosts();
+                AudioController.PlayEffect("Eating-The-Fruit.wav");
+                AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
+                _jogo.IniciarJogo();
+            });
         }
 
-        private void TelaJogo_KeyDown(object sender, KeyRoutedEventArgs e)
+        private void TelaJogo_KeyDown(object? sender, KeyRoutedEventArgs e)
         {
+            if (!_jogo.GameRunning)
+            {
+                AudioController.PlayAmbient("Ghost-Normal-Move.wav");
+            }
             switch (e.Key)
             {
                 case VirtualKey.Up:
@@ -77,7 +101,10 @@ namespace PacManUno.Views
         {
             DispatcherQueue.TryEnqueue(async () =>
             {
-                AudioController.PlayEffect("death.wav");
+                AudioController.StopAmbient();
+                AudioController.StopGhostSound();
+                AudioController.StopMusic();
+                AudioController.PlayEffect("Fail.wav");
                 await ScoreService.SaveScoreAsync("PLAYER", _jogo.Pontuacao);
 
                 ContentDialog dialog = new ContentDialog
@@ -91,95 +118,109 @@ namespace PacManUno.Views
                 await dialog.ShowAsync();
 
                 _jogo.IniciarJogo();
-                DrawPoints(); // Reset points visuals
+                DrawPoints(); 
             });
         }
 
         private void DrawWalls()
         {
-            int blockSize = 20;
             foreach (var wall in _jogo.Paredes)
             {
                 Rectangle rect = new Rectangle
                 {
-                    Width = blockSize,
-                    Height = blockSize,
+                    Width = BlockSize,
+                    Height = BlockSize,
                     Fill = new SolidColorBrush(Microsoft.UI.Colors.Blue)
                 };
-                Canvas.SetLeft(rect, wall.X * blockSize);
-                Canvas.SetTop(rect, wall.Y * blockSize);
+                Canvas.SetLeft(rect, wall.X * BlockSize);
+                Canvas.SetTop(rect, wall.Y * BlockSize);
                 GameCanvas.Children.Add(rect);
             }
         }
 
         private void DrawPoints()
         {
-            foreach (var p in _pontosVisuais)
+            foreach (var p in _pontosVisuais.Values)
             {
                 GameCanvas.Children.Remove(p);
             }
             _pontosVisuais.Clear();
 
-            int blockSize = 20;
             foreach (var ponto in _jogo.Pontos)
             {
+                UIElement visual;
                 if (ponto.Tipo == TipoEntidade.Ponto)
                 {
-                    Rectangle dot = new Rectangle
+                    visual = new Ellipse
                     {
-                        Width = 4,
-                        Height = 4,
+                        Width = BlockSize / 4,
+                        Height = BlockSize / 4,
                         Fill = new SolidColorBrush(Microsoft.UI.Colors.White)
                     };
-                    Canvas.SetLeft(dot, (ponto.X * blockSize) + 8);
-                    Canvas.SetTop(dot, (ponto.Y * blockSize) + 8);
-                    GameCanvas.Children.Add(dot);
-                    _pontosVisuais.Add(dot);
+                    Canvas.SetLeft(visual, (ponto.X * BlockSize) + (BlockSize / 2.5));
+                    Canvas.SetTop(visual, (ponto.Y * BlockSize) + (BlockSize / 2.5));
                 }
                 else if (ponto.Tipo == TipoEntidade.SuperPonto)
                 {
-                    Ellipse superDot = new Ellipse
+                    visual = new Ellipse
                     {
                         Width = 10,
                         Height = 10,
                         Fill = new SolidColorBrush(Microsoft.UI.Colors.White)
                     };
-                    Canvas.SetLeft(superDot, (ponto.X * blockSize) + 5);
-                    Canvas.SetTop(superDot, (ponto.Y * blockSize) + 5);
-                    GameCanvas.Children.Add(superDot);
-                    _pontosVisuais.Add(superDot);
+                    Canvas.SetLeft(visual, (ponto.X * BlockSize) + 5);
+                    Canvas.SetTop(visual, (ponto.Y * BlockSize) + 5);
                 }
+                else continue;
+
+                GameCanvas.Children.Add(visual);
+                _pontosVisuais[ponto] = visual;
             }
+        }
+
+        private void RemoverPontoVisual(EntidadeModel ponto)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_pontosVisuais.TryGetValue(ponto, out var visual))
+                {
+                    GameCanvas.Children.Remove(visual);
+                    _pontosVisuais.Remove(ponto);
+                }
+            });
         }
 
         private void DrawPacman()
         {
-            int blockSize = 20;
             var pacman = _jogo.Pacman;
 
             if (_pacmanImage == null)
             {
                 _pacmanImage = new Image
                 {
-                    Width = blockSize,
-                    Height = blockSize
+                    Width = BlockSize,
+                    Height = BlockSize
                 };
                 GameCanvas.Children.Add(_pacmanImage);
             }
 
-            var novaImagem = new Uri(pacman.ImagemCaminho);
-            if (_pacmanImage.Source == null || ((BitmapImage)_pacmanImage.Source).UriSource != novaImagem)
-            {
-                _pacmanImage.Source = new BitmapImage(novaImagem);
-            }
+            _pacmanImage.Source = GetCachedImage(pacman.ImagemCaminho);
+            Canvas.SetLeft(_pacmanImage, pacman.X * BlockSize);
+            Canvas.SetTop(_pacmanImage, pacman.Y * BlockSize);
+        }
 
-            Canvas.SetLeft(_pacmanImage, pacman.X * blockSize);
-            Canvas.SetTop(_pacmanImage, pacman.Y * blockSize);
+        private BitmapImage GetCachedImage(string path)
+        {
+            if (!_imageCache.TryGetValue(path, out var bitmap))
+            {
+                bitmap = new BitmapImage(new Uri(path));
+                _imageCache[path] = bitmap;
+            }
+            return bitmap;
         }
 
         private void DrawGhosts()
         {
-            int blockSize = 20;
             var fantasmas = _jogo.Fantasmas;
 
             if (_ghostImages.Count != fantasmas.Count)
@@ -189,8 +230,8 @@ namespace PacManUno.Views
                 {
                     var img = new Image
                     {
-                        Width = blockSize,
-                        Height = blockSize
+                        Width = BlockSize,
+                        Height = BlockSize
                     };
                     _ghostImages.Add(img);
                     GameCanvas.Children.Add(img);
@@ -202,14 +243,10 @@ namespace PacManUno.Views
                 var ghost = fantasmas[i];
                 var img = _ghostImages[i];
 
-                var novaImagem = new Uri(ghost.ImagemCaminho);
-                if (img.Source == null || ((BitmapImage)img.Source).UriSource != novaImagem)
-                {
-                    img.Source = new BitmapImage(novaImagem);
-                }
+                img.Source = GetCachedImage(ghost.ImagemCaminho);
 
-                Canvas.SetLeft(img, ghost.X * blockSize);
-                Canvas.SetTop(img, ghost.Y * blockSize);
+                Canvas.SetLeft(img, ghost.X * BlockSize);
+                Canvas.SetTop(img, ghost.Y * BlockSize);
             }
         }
 
@@ -217,20 +254,62 @@ namespace PacManUno.Views
         {
             DispatcherQueue.TryEnqueue(() =>
             {
-                DrawPacman();
-                DrawGhosts();
-                if (_jogo.Pontos.Count < _pontosVisuais.Count)
+                if (_pacmanImage != null)
                 {
-                    AudioController.PlayEffect("chomp.wav");
-                    DrawPoints();
+                    var pacman = _jogo.Pacman;
+                    _pacmanImage.Source = GetCachedImage(pacman.ImagemCaminho);
+                    Canvas.SetLeft(_pacmanImage, pacman.X * BlockSize);
+                    Canvas.SetTop(_pacmanImage, pacman.Y * BlockSize);
+                }
+
+                var fantasmas = _jogo.Fantasmas;
+                for (int i = 0; i < fantasmas.Count && i < _ghostImages.Count; i++)
+                {
+                    var ghost = fantasmas[i];
+                    var img = _ghostImages[i];
+
+                    img.Source = GetCachedImage(ghost.ImagemCaminho);
+
+                    Canvas.SetLeft(img, ghost.X * BlockSize);
+                    Canvas.SetTop(img, ghost.Y * BlockSize);
                 }
             });
         }
 
-        private void BtnBack_Click(object sender, RoutedEventArgs e)
+        private void UpdateLivesUI(int vidas)
+        {
+            LivesPanel.Children.Clear();
+            for (int i = 0; i < vidas; i++)
+            {
+                Image lifeIcon = new Image
+                {
+                    Source = GetCachedImage("ms-appx:///Assets/Pac-man-Direita.png"),
+                    Width = 25,
+                    Height = 25,
+                    Margin = new Thickness(0, 0, 10, 0)
+                };
+                LivesPanel.Children.Add(lifeIcon);
+            }
+            if (vidas < 3 && vidas > 0)
+            {
+                AudioController.PlayEffect("Fail.wav");
+            }
+        }
+
+        protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+        {
+            base.OnNavigatedFrom(e);
+            AudioController.StopAmbient();
+            AudioController.StopGhostSound();
+        }
+
+        private void BtnBack_Click(object? sender, RoutedEventArgs e)
         {
             _jogo.GameRunning = false;
+            AudioController.StopAmbient();
+            AudioController.StopGhostSound(); 
             this.Frame.GoBack();
         }
     }
 }
+
