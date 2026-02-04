@@ -1,9 +1,0 @@
-<Application x:Class="PacMan.App"
-             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:local="clr-namespace:PacMan"
-             StartupUri="Views/JanelaPrincipal.xaml">
-    <Application.Resources>
-        <converters:PositionConverter x:Key="PositionConverter" xmlns:converters="clr-namespace:PacMan.Converters" />
-    </Application.Resources>
-</Application>

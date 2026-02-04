@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "PacManUno",
+  "display": "standalone",
+  "name": "PacManUno",
+  "short_name": "PacManUno",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}
