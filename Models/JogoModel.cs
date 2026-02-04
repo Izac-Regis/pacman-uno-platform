@@ -69,7 +69,7 @@ namespace PacMan.Models
 
 
 
-            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 16, ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png" };
+            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 16, ImagemCaminho = "pack://siteoforigin:,,,/Images/Pac-man-Direita.png" };
 
             var colors = new[] { "red", "blue", "pink", "orange" };
             for (int i = 0; i < 4; i++)
@@ -150,10 +150,22 @@ namespace PacMan.Models
             int dx = 0, dy = 0;
             switch (direcao)
             {
-                case "Cima": dy = -1; break;
-                case "Baixo": dy = 1; break;
-                case "Esquerda": dx = -1; break;
-                case "Direita": dx = 1; break;
+                case "Cima":
+                    dy = -1;
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "pack://siteoforigin:,,,/Images/Pac-man-Cima.png";
+                    break;
+                case "Baixo":
+                    dy = 1;
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "pack://siteoforigin:,,,/Images/Pac-man-Baixo.png";
+                    break;
+                case "Esquerda":
+                    dx = -1;
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "pack://siteoforigin:,,,/Images/Pac-man-Esquerda.png";
+                    break;
+                case "Direita":
+                    dx = 1;
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "pack://siteoforigin:,,,/Images/Pac-man-Direita.png";
+                    break;
             }
 
             int nx = ent.X + dx;
@@ -172,7 +184,8 @@ namespace PacMan.Models
             if (ponto != null)
             {
                 Pontos.Remove(ponto);
-                AdicionarPontos(10);
+                int pointsToAdd = ponto.Tipo == TipoEntidade.SuperPonto ? 50 : 10;
+                AdicionarPontos(pointsToAdd);
                 OnComerPonto?.Invoke();
             }
 
@@ -198,6 +211,14 @@ namespace PacMan.Models
                 Pacman.X = 10;
                 Pacman.Y = 16;
                 Pacman.ImagemCaminho = "pack://siteoforigin:,,,/Images/pacmanbocafechada.png";
+
+                var colors = new[] { "red", "blue", "pink", "orange" };
+                for (int i = 0; i < Fantasmas.Count; i++)
+                {
+                    Fantasmas[i].X = 9 + (i % 3);
+                    Fantasmas[i].Y = 9;
+                    Fantasmas[i].ImagemCaminho = $"pack://siteoforigin:,,,/Images/pixel-ghost-{colors[i]}.png";
+                }
             }
         }
 

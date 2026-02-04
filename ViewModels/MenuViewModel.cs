@@ -11,8 +11,7 @@ namespace PacMan.ViewModels
 {
     public class MenuViewModel : INotifyPropertyChanged
     {
-        private bool _somIcone;
-        
+
         public event EventHandler RequestStartGame;
         public event EventHandler RequestShowScores;
         public event EventHandler RequestShowMenu;
@@ -67,7 +66,7 @@ namespace PacMan.ViewModels
         private void AtualizarIconeSom()
         {
             if (Services.AudioController.IsMuted)
-                SomImagemCaminho = "pack://siteoforigin:,,,/Images/ligarsom.png"; 
+                SomImagemCaminho = "pack://siteoforigin:,,,/Images/ligarsom.png";
             else
                 SomImagemCaminho = "pack://siteoforigin:,,,/Images/desligarsom.png";
         }
