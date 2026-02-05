@@ -7,7 +7,9 @@ namespace PacManUno.Services
 {
     public static class AudioController
     {
-        private static readonly MediaPlayer _effectPlayer = new MediaPlayer();
+        private static readonly List<MediaPlayer> _effectPlayers = new List<MediaPlayer>();
+        private const int MaxEffectPlayers = 10;
+
         private static readonly MediaPlayer _musicPlayer = new MediaPlayer();
         private static readonly MediaPlayer _ambientPlayer = new MediaPlayer();
         private static readonly MediaPlayer _ghostPlayer = new MediaPlayer();
@@ -15,136 +17,143 @@ namespace PacManUno.Services
 
         public static bool IsMuted { get; private set; } = false;
 
-        private static MediaSource? GetMediaSource(string assetName)
+        private static MediaSource? GetMediaSource(string assetName, bool useCache = true)
         {
-            if (_sourceCache.TryGetValue(assetName, out var source))
+            if (useCache && _sourceCache.TryGetValue(assetName, out var source))
             {
                 return source;
             }
 
             try
             {
-                
-                var msAppxUri = new Uri($"ms-appx:///Assets/Sounds/{assetName}");
-                var newSource = MediaSource.CreateFromUri(msAppxUri);
-                _sourceCache[assetName] = newSource;
-                return newSource;
-            }
-            catch 
-            {
-                try
+                var localPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", assetName);
+                if (File.Exists(localPath))
                 {
-                    
-                    var localPath = Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds", assetName);
-                    if (File.Exists(localPath))
-                    {
-                        var uri = new Uri(localPath);
-                        var newSource = MediaSource.CreateFromUri(uri);
-                        _sourceCache[assetName] = newSource;
-                        return newSource;
-                    }
+                    var uri = new Uri(localPath);
+                    var newSource = MediaSource.CreateFromUri(uri);
+                    if (useCache) _sourceCache[assetName] = newSource;
+                    return newSource;
                 }
-                catch { }
+
+                var msAppxUri = new Uri($"ms-appx:///Assets/Sounds/{assetName}");
+                var msAppxSource = MediaSource.CreateFromUri(msAppxUri);
+                if (useCache) _sourceCache[assetName] = msAppxSource;
+                return msAppxSource;
+            }
+            catch
+            {
             }
             return null;
         }
 
+        private static bool _isMusicPlaying = false;
+        private static bool _isAmbientPlaying = false;
+        private static bool _isGhostPlaying = false;
+
         public static void PlayEffect(string effectName)
         {
             if (IsMuted) return;
-            var source = GetMediaSource(effectName);
+            var source = GetMediaSource(effectName, useCache: false);
             if (source != null)
             {
-                _effectPlayer.Source = source;
-                _effectPlayer.Play();
+                MediaPlayer? player = _effectPlayers.Find(p => p.PlaybackSession.PlaybackState != MediaPlaybackState.Playing);
+
+                if (player == null && _effectPlayers.Count < MaxEffectPlayers)
+                {
+                    player = new MediaPlayer();
+                    _effectPlayers.Add(player);
+                }
+
+                if (player != null)
+                {
+                    player.Source = source;
+                    player.Play();
+                }
             }
         }
 
         public static void PlayMusic(string musicName)
         {
             if (IsMuted) return;
-            var source = GetMediaSource(musicName);
+            if (_isMusicPlaying) return;
+
+            var source = GetMediaSource(musicName, useCache: true);
             if (source != null)
             {
                 if (_musicPlayer.Source != source)
                 {
                     _musicPlayer.Source = source;
                     _musicPlayer.IsLoopingEnabled = true;
-                    _musicPlayer.Play();
                 }
-                else
-                {
-                    
-                    _musicPlayer.PlaybackSession.Position = TimeSpan.Zero;
-                    if (_musicPlayer.PlaybackSession.PlaybackState != MediaPlaybackState.Playing)
-                    {
-                        _musicPlayer.Play();
-                    }
-                }
+                _musicPlayer.Play();
+                _isMusicPlaying = true;
             }
         }
 
         public static void PlayAmbient(string ambientName)
         {
             if (IsMuted) return;
-            var source = GetMediaSource(ambientName);
+
+            var source = GetMediaSource(ambientName, useCache: true);
             if (source != null)
             {
                 if (_ambientPlayer.Source != source)
                 {
                     _ambientPlayer.Source = source;
                     _ambientPlayer.IsLoopingEnabled = true;
-                    _ambientPlayer.Play();
                 }
-                else if (_ambientPlayer.PlaybackSession.PlaybackState != MediaPlaybackState.Playing)
-                {
-                    _ambientPlayer.Play();
-                }
+                _ambientPlayer.Play();
+                _isAmbientPlaying = true;
             }
         }
 
         public static void PlayGhostSound(string soundName)
         {
             if (IsMuted) return;
-            var source = GetMediaSource(soundName);
+            if (_isGhostPlaying) return;
+
+            var source = GetMediaSource(soundName, useCache: true);
             if (source != null)
             {
                 if (_ghostPlayer.Source != source)
                 {
                     _ghostPlayer.Source = source;
                     _ghostPlayer.IsLoopingEnabled = true;
-                    _ghostPlayer.Play();
                 }
-                else if (_ghostPlayer.PlaybackSession.PlaybackState != MediaPlaybackState.Playing)
-                {
-                    _ghostPlayer.Play();
-                }
+                _ghostPlayer.Play();
+                _isGhostPlaying = true;
             }
         }
 
         public static void StopAmbient()
         {
+            if (!_isAmbientPlaying) return;
             try
             {
                 _ambientPlayer.Pause();
+                _isAmbientPlaying = false;
             }
             catch { }
         }
 
         public static void StopGhostSound()
         {
+            if (!_isGhostPlaying) return;
             try
             {
                 _ghostPlayer.Pause();
+                _isGhostPlaying = false;
             }
             catch { }
         }
 
         public static void StopMusic()
         {
+            if (!_isMusicPlaying) return;
             try
             {
                 _musicPlayer.Pause();
+                _isMusicPlaying = false;
             }
             catch { }
         }
@@ -156,7 +165,12 @@ namespace PacManUno.Services
                 _musicPlayer.Source = null;
                 _ambientPlayer.Source = null;
                 _ghostPlayer.Source = null;
-                _effectPlayer.Source = null;
+                foreach (var p in _effectPlayers) p.Source = null;
+                _effectPlayers.Clear();
+
+                _isMusicPlaying = false;
+                _isAmbientPlaying = false;
+                _isGhostPlaying = false;
             }
             catch { }
         }
@@ -169,23 +183,28 @@ namespace PacManUno.Services
                 StopMusic();
                 StopAmbient();
                 StopGhostSound();
-                _effectPlayer.Source = null;
+                foreach (var p in _effectPlayers) p.Pause();
             }
             else
             {
-                if (!string.IsNullOrEmpty(musicToRestart))
-                {
-                    PlayMusic(musicToRestart);
-                }
+                if (!string.IsNullOrEmpty(musicToRestart)) PlayMusic(musicToRestart);
                 else
                 {
                     _musicPlayer.Play();
+                    _isMusicPlaying = true;
                 }
-                
-                if (_ambientPlayer.Source != null) _ambientPlayer.Play();
-                if (_ghostPlayer.Source != null) _ghostPlayer.Play();
+
+                if (_ambientPlayer.Source != null)
+                {
+                    _ambientPlayer.Play();
+                    _isAmbientPlaying = true;
+                }
+                if (_ghostPlayer.Source != null)
+                {
+                    _ghostPlayer.Play();
+                    _isGhostPlaying = true;
+                }
             }
         }
     }
 }
-

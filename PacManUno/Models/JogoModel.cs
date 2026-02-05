@@ -73,7 +73,7 @@ namespace PacManUno.Models
 
             InicializarMapa();
 
-            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 16, ImagemCaminho = "ms-appx:///Assets/Pac-man-Direita.png" };
+            Pacman = new EntidadeModel { Tipo = TipoEntidade.Pacman, X = 10, Y = 16, ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Direita.png" };
 
             var colors = new[] { "red", "blue", "pink", "orange" };
             for (int i = 0; i < 4; i++)
@@ -83,7 +83,7 @@ namespace PacManUno.Models
                     Tipo = TipoEntidade.Fantasma,
                     X = 9 + (i % 3),
                     Y = 9,
-                    ImagemCaminho = $"ms-appx:///Assets/pixel-ghost-{colors[i]}.png"
+                    ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png"
                 });
             }
 
@@ -175,26 +175,26 @@ namespace PacManUno.Models
             {
                 case "Cima":
                     dy = -1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Pac-man-Cima.png";
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Cima.png";
                     break;
                 case "Baixo":
                     dy = 1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Pac-man-Baixo.png";
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Baixo.png";
                     break;
                 case "Esquerda":
                     dx = -1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Pac-man-Esquerda.png";
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Esquerda.png";
                     break;
                 case "Direita":
                     dx = 1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Pac-man-Direita.png";
+                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Direita.png";
                     break;
             }
 
             int nx = ent.X + dx;
             int ny = ent.Y + dy;
 
-            
+
             if (nx < 0) nx = MaxX - 1;
             else if (nx >= MaxX) nx = 0;
 
@@ -249,14 +249,14 @@ namespace PacManUno.Models
             {
                 Pacman.X = 10;
                 Pacman.Y = 16;
-                Pacman.ImagemCaminho = "ms-appx:///Assets/pacmanbocafechada.png";
+                Pacman.ImagemCaminho = "ms-appx:///Assets/Images/pacmanbocafechada.png";
 
                 var colors = new[] { "red", "blue", "pink", "orange" };
                 for (int i = 0; i < Fantasmas.Count; i++)
                 {
                     Fantasmas[i].X = 9 + (i % 3);
                     Fantasmas[i].Y = 9;
-                    Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/pixel-ghost-{colors[i]}.png";
+                    Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png";
                 }
             }
         }

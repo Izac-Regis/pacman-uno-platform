@@ -17,7 +17,8 @@
 
         <Grid Grid.Row="0" Margin="20,10">
             <StackPanel x:Name="LivesPanel" Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-
+                <Image Source="ms-appx:///Assets/Images/Pac-man-Direita.png" Width="30" Height="30" Margin="0,0,10,0"/>
+                <TextBlock x:Name="LivesText" Text="x 3" Foreground="White" FontSize="24" VerticalAlignment="Center"/>
             </StackPanel>
             <TextBlock x:Name="ScoreText" Text="Score: 0" Foreground="White" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>

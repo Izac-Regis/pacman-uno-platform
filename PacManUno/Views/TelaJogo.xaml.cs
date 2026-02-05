@@ -36,16 +36,17 @@ namespace PacManUno.Views
                 DispatcherQueue.TryEnqueue(() => ScoreText.Text = $"Score: {pontuacao}");
             };
             _jogo.OnComerFantasma += () => AudioController.PlayEffect("Eating-The-Ghost.wav");
-            _jogo.OnComerPonto += () => AudioController.PlayEffect("Eating-The-Pac-dots.wav");
             _jogo.OnPontoRemovido += RemoverPontoVisual;
-            _jogo.OnEatingStarted += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
-            _jogo.OnEatingStopped += () => AudioController.StopAmbient();
+
+            _jogo.OnPacmanMovedSuccessfully += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
+            _jogo.OnPacmanStopped += () => AudioController.StopAmbient();
+
             _jogo.OnVidasChanged += (vidas) => DispatcherQueue.TryEnqueue(() => UpdateLivesUI(vidas));
         }
 
         private void TelaJogo_Loaded(object? sender, RoutedEventArgs e)
         {
-            
+
             var content = this.Content as FrameworkElement;
             if (content != null)
             {
@@ -53,10 +54,10 @@ namespace PacManUno.Views
                 content.KeyDown += TelaJogo_KeyDown;
             }
 
-            
+
             DispatcherQueue.TryEnqueue(async () =>
             {
-                
+
                 await System.Threading.Tasks.Task.Delay(100);
                 if (content != null) content.Focus(FocusState.Programmatic);
 
@@ -118,7 +119,7 @@ namespace PacManUno.Views
                 await dialog.ShowAsync();
 
                 _jogo.IniciarJogo();
-                DrawPoints(); 
+                DrawPoints();
             });
         }
 
@@ -278,18 +279,7 @@ namespace PacManUno.Views
 
         private void UpdateLivesUI(int vidas)
         {
-            LivesPanel.Children.Clear();
-            for (int i = 0; i < vidas; i++)
-            {
-                Image lifeIcon = new Image
-                {
-                    Source = GetCachedImage("ms-appx:///Assets/Pac-man-Direita.png"),
-                    Width = 25,
-                    Height = 25,
-                    Margin = new Thickness(0, 0, 10, 0)
-                };
-                LivesPanel.Children.Add(lifeIcon);
-            }
+            LivesText.Text = $"x {vidas}";
             if (vidas < 3 && vidas > 0)
             {
                 AudioController.PlayEffect("Fail.wav");
@@ -307,7 +297,7 @@ namespace PacManUno.Views
         {
             _jogo.GameRunning = false;
             AudioController.StopAmbient();
-            AudioController.StopGhostSound(); 
+            AudioController.StopGhostSound();
             this.Frame.GoBack();
         }
     }
