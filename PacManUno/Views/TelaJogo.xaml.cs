@@ -38,8 +38,8 @@ namespace PacManUno.Views
             _jogo.OnComerFantasma += () => AudioController.PlayEffect("Eating-The-Ghost.wav");
             _jogo.OnPontoRemovido += RemoverPontoVisual;
 
-            _jogo.OnPacmanMovedSuccessfully += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
-            _jogo.OnPacmanStopped += () => AudioController.StopAmbient();
+            _jogo.OnEatingStarted += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
+            _jogo.OnEatingStopped += () => AudioController.StopAmbient();
 
             _jogo.OnVidasChanged += (vidas) => DispatcherQueue.TryEnqueue(() => UpdateLivesUI(vidas));
         }
@@ -119,6 +119,7 @@ namespace PacManUno.Views
                 await dialog.ShowAsync();
 
                 _jogo.IniciarJogo();
+                AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
                 DrawPoints();
             });
         }
