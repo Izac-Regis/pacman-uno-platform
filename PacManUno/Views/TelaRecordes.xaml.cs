@@ -20,6 +20,7 @@ namespace PacManUno.Views
 
         private void BtnVoltar_Click(object? sender, RoutedEventArgs e)
         {
+            AudioController.PlayEffect("Botão.wav");
             this.Frame.GoBack();
         }
     }

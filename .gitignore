@@ -11,7 +11,6 @@ obj/
 *.dll
 *.exe
 *.rsuser
-*.suo
 _ReSharper*/
 [Dd]ebug/
 [Rr]elease/
@@ -19,3 +18,18 @@ Thumbs.db
 .DS_Store
 publish/
 *.lock.json
+*.opensdf
+*.sdf
+*.cache
+*.opendb
+*.db
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.uno/
+.target/
+node_modules/
+dist/
+wwwroot/
+package-lock.json

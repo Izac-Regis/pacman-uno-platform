@@ -12,11 +12,15 @@ namespace PacManUno.Models
         public bool GameRunning { get; set; }
         public int MaxX { get; private set; }
         public int MaxY { get; private set; }
+        private bool _isSuperPillActive = false;
+        private double _superPillTimer = 0;
+        private const double SuperPillDuration = 7000; 
+
 
         private readonly int[,] _mapa = new int[,]
         {
             { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
-            { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
+            { 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1 },
             { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
             { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
             { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
@@ -33,7 +37,7 @@ namespace PacManUno.Models
             { 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1 },
             { 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1 },
             { 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1 },
-            { 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1 },
+            { 1, 2, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 2, 1 },
             { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }
         };
 
@@ -44,7 +48,7 @@ namespace PacManUno.Models
 
         public event Action? OnPacmanMoved;
         public event Action<string>? OnPontuacaoChanged;
-        public event Action? OnGameOver;
+        public event Action<bool>? OnGameOver; 
         public event Action? OnComerPonto;
         public event Action? OnComerSuperPonto;
         public event Action? OnComerFantasma;
@@ -109,12 +113,34 @@ namespace PacManUno.Models
                     {
                         Pontos.Add(new EntidadeModel { Tipo = TipoEntidade.Ponto, X = x, Y = y });
                     }
+                    else if (valor == 2)
+                    {
+                        Pontos.Add(new EntidadeModel { Tipo = TipoEntidade.SuperPonto, X = x, Y = y });
+                    }
                 }
             }
         }
 
         public void IniciarJogo()
         {
+            _isSuperPillActive = false;
+            _superPillTimer = 0;
+            ResetGhostImages();
+            
+            InicializarMapa();
+            
+            Pacman.X = 10;
+            Pacman.Y = 16;
+            Pacman.ImagemCaminho = "ms-appx:///Assets/Images/pacmanbocafechada.png";
+
+            var colors = new[] { "red", "blue", "pink", "orange" };
+            for (int i = 0; i < Fantasmas.Count; i++)
+            {
+                Fantasmas[i].X = 9 + (i % 3);
+                Fantasmas[i].Y = 9;
+                Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png";
+            }
+
             Pontuacao = 0;
             Vidas = 3;
             GameRunning = true;
@@ -126,6 +152,17 @@ namespace PacManUno.Models
         private void GameLoop(object? sender, ElapsedEventArgs e)
         {
             if (!GameRunning) return;
+
+            if (_isSuperPillActive)
+            {
+                _superPillTimer -= 200; 
+                if (_superPillTimer <= 0)
+                {
+                    _isSuperPillActive = false;
+                    ResetGhostImages();
+                }
+            }
+
             ProcessarMovimento();
         }
 
@@ -219,16 +256,38 @@ namespace PacManUno.Models
                 int pointsToAdd = ponto.Tipo == TipoEntidade.SuperPonto ? 50 : 10;
                 AdicionarPontos(pointsToAdd);
                 if (ponto.Tipo == TipoEntidade.SuperPonto)
+                {
                     OnComerSuperPonto?.Invoke();
+                    _isSuperPillActive = true;
+                    _superPillTimer = SuperPillDuration;
+                    SetGhostsVulnerable();
+                }
                 else
                     OnComerPonto?.Invoke();
             }
 
-            if (Fantasmas.Exists(g => g.X == Pacman.X && g.Y == Pacman.Y))
+            var ghost = Fantasmas.Find(g => g.X == Pacman.X && g.Y == Pacman.Y);
+            if (ghost != null)
             {
-                OnComerFantasma?.Invoke();
-                PerderVida();
+                if (_isSuperPillActive)
+                {
+                    OnComerFantasma?.Invoke();
+                    RespawnGhost(ghost);
+                    AdicionarPontos(200);
+                }
+                else
+                {
+                    OnComerFantasma?.Invoke();
+                    PerderVida();
+                    return false;
+                }
             }
+
+            if (Pontos.Count == 0)
+            {
+                FinalizarJogo(true);
+            }
+
             return comeu;
         }
 
@@ -241,9 +300,7 @@ namespace PacManUno.Models
 
             if (Vidas == 0)
             {
-                GameRunning = false;
-                _gameTimer.Stop();
-                OnGameOver?.Invoke();
+                FinalizarJogo(false);
             }
             else
             {
@@ -265,6 +322,43 @@ namespace PacManUno.Models
         {
             Pontuacao += pontos;
             OnPontuacaoChanged?.Invoke(Pontuacao.ToString());
+        }
+
+        private void FinalizarJogo(bool venceu)
+        {
+            GameRunning = false;
+            _gameTimer.Stop();
+            OnGameOver?.Invoke(venceu);
+        }
+
+        private void SetGhostsVulnerable()
+        {
+            foreach (var ghost in Fantasmas)
+            {
+                ghost.ImagemCaminho = "ms-appx:///Assets/Images/pixel-ghost-blue.png";
+            }
+        }
+
+        private void ResetGhostImages()
+        {
+            var colors = new[] { "red", "blue", "pink", "orange" };
+            for (int i = 0; i < Fantasmas.Count; i++)
+            {
+                Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i % colors.Length]}.png";
+            }
+        }
+
+        private void RespawnGhost(EntidadeModel ghost)
+        {
+            ghost.X = 10;
+            ghost.Y = 9;
+            
+            int index = Fantasmas.IndexOf(ghost);
+            var colors = new[] { "red", "blue", "pink", "orange" };
+            if (index >= 0)
+            {
+                ghost.ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[index % colors.Length]}.png";
+            }
         }
     }
 }

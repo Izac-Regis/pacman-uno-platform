@@ -8,7 +8,6 @@
     }
   },
   "profiles": {
-    // This profile is first in order for dotnet run to pick it up by default
     "PacManUno (WebAssembly)": {
       "commandName": "Project",
       "dotnetRunMessages": true,

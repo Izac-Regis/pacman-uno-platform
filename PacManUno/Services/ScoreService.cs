@@ -34,7 +34,7 @@ namespace PacManUno.Services
                 var scores = await LoadScoresInternalAsync();
                 scores.Add(new ScoreEntry { Name = name, Score = score, Date = DateTime.Now });
 
-                var topScores = scores.OrderByDescending(s => s.Score).Take(10).ToList();
+                var topScores = scores.OrderByDescending(s => s.Score).Take(4).ToList();
                 string json = JsonSerializer.Serialize(topScores, new JsonSerializerOptions { WriteIndented = true });
 
                 StorageFolder localFolder = ApplicationData.Current.LocalFolder;

@@ -21,6 +21,8 @@ namespace PacManUno.Views
         private List<Image> _ghostImages = new List<Image>();
         private Dictionary<string, BitmapImage> _imageCache = new Dictionary<string, BitmapImage>();
         private const int BlockSize = 30;
+        private bool _isProcessingGameOver = false;
+        private string _playerName = "PLAYER";
 
         public TelaJogo()
         {
@@ -30,7 +32,7 @@ namespace PacManUno.Views
 
             _jogo = new JogoModel();
             _jogo.OnPacmanMoved += UpdatedPacmanPosition;
-            _jogo.OnGameOver += OnGameOver;
+            _jogo.OnGameOver += (venceu) => OnGameOver(venceu);
             _jogo.OnPontuacaoChanged += (pontuacao) =>
             {
                 DispatcherQueue.TryEnqueue(() => ScoreText.Text = $"Score: {pontuacao}");
@@ -60,6 +62,29 @@ namespace PacManUno.Views
 
                 await System.Threading.Tasks.Task.Delay(100);
                 if (content != null) content.Focus(FocusState.Programmatic);
+
+                TextBox nameInput = new TextBox
+                {
+                    PlaceholderText = "Seu nome",
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+
+                ContentDialog nameDialog = new ContentDialog
+                {
+                    Title = "Bem-vindo!",
+                    Content = new StackPanel
+                    {
+                        Children = {
+                            new TextBlock { Text = "Por favor, digite seu nome antes de começar:", Margin = new Thickness(0, 0, 0, 10) },
+                            nameInput
+                        }
+                    },
+                    PrimaryButtonText = "Começar",
+                    XamlRoot = this.XamlRoot
+                };
+
+                await nameDialog.ShowAsync();
+                _playerName = string.IsNullOrWhiteSpace(nameInput.Text) ? "PLAYER" : nameInput.Text;
 
                 DrawWalls();
                 DrawPoints();
@@ -98,29 +123,50 @@ namespace PacManUno.Views
             }
         }
 
-        private void OnGameOver()
+        private void OnGameOver(bool venceu)
         {
             DispatcherQueue.TryEnqueue(async () =>
             {
+                if (_isProcessingGameOver) return;
+                _isProcessingGameOver = true;
+
                 AudioController.StopAmbient();
                 AudioController.StopGhostSound();
                 AudioController.StopMusic();
-                AudioController.PlayEffect("Fail.wav");
-                await ScoreService.SaveScoreAsync("PLAYER", _jogo.Pontuacao);
+                
+                if (venceu)
+                    AudioController.PlayEffect("Eating-The-Fruit.wav"); 
+                else
+                    AudioController.PlayEffect("Fail.wav");
+
+                await ScoreService.SaveScoreAsync(_playerName, _jogo.Pontuacao);
 
                 ContentDialog dialog = new ContentDialog
                 {
-                    Title = "Game Over",
-                    Content = $"Score: {_jogo.Pontuacao}",
-                    CloseButtonText = "Restart",
+                    Title = venceu ? "Você Venceu!" : "Game Over",
+                    Content = $"Score final: {_jogo.Pontuacao}",
+                    PrimaryButtonText = "Reiniciar",
+                    CloseButtonText = "Sair",
                     XamlRoot = this.XamlRoot
                 };
 
-                await dialog.ShowAsync();
+                var result = await dialog.ShowAsync();
+                
+                _isProcessingGameOver = false;
 
-                _jogo.IniciarJogo();
-                AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
-                DrawPoints();
+                if (result == ContentDialogResult.Primary)
+                {
+                    _jogo.IniciarJogo();
+                    AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
+                    DrawPoints();
+                    DrawPacman();
+                    DrawGhosts();
+                    UpdateLivesUI(_jogo.Vidas);
+                }
+                else
+                {
+                    this.Frame.GoBack();
+                }
             });
         }
 
@@ -296,6 +342,7 @@ namespace PacManUno.Views
 
         private void BtnBack_Click(object? sender, RoutedEventArgs e)
         {
+            AudioController.PlayEffect("Botão.wav");
             _jogo.GameRunning = false;
             AudioController.StopAmbient();
             AudioController.StopGhostSound();
