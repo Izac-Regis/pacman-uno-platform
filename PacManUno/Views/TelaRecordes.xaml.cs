@@ -9,18 +9,18 @@ namespace PacManUno.Views
         public TelaRecordes()
         {
             this.InitializeComponent();
-            this.DataContext = new MenuViewModel(); 
+            this.DataContext = new MenuViewModel();
         }
 
         protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
-            AudioController.StopMusic();
+            AudioController.PararMusica();
         }
 
         private void BtnVoltar_Click(object? sender, RoutedEventArgs e)
         {
-            AudioController.PlayEffect("Botão.wav");
+            AudioController.TocarEfeito("Botao.wav");
             this.Frame.GoBack();
         }
     }

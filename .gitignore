@@ -1,5 +1,7 @@
 bin/
 obj/
+.run/
+MSBuild_Logs/
 .vs/
 .vscode/
 *.user

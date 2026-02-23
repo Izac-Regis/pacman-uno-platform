@@ -12,9 +12,9 @@ namespace PacManUno.Models
         public bool GameRunning { get; set; }
         public int MaxX { get; private set; }
         public int MaxY { get; private set; }
-        private bool _isSuperPillActive = false;
-        private double _superPillTimer = 0;
-        private const double SuperPillDuration = 7000; 
+        private bool _superPilulaAtiva = false;
+        private double _tempoSuperPilula = 0;
+        private const double DuracaoSuperPilula = 7000;
 
 
         private readonly int[,] _mapa = new int[,]
@@ -48,7 +48,7 @@ namespace PacManUno.Models
 
         public event Action? OnPacmanMoved;
         public event Action<string>? OnPontuacaoChanged;
-        public event Action<bool>? OnGameOver; 
+        public event Action<bool>? OnGameOver;
         public event Action? OnComerPonto;
         public event Action? OnComerSuperPonto;
         public event Action? OnComerFantasma;
@@ -58,8 +58,11 @@ namespace PacManUno.Models
         public event Action? OnEatingStarted;
         public event Action? OnEatingStopped;
         public event Action<int>? OnVidasChanged;
+        public event Action? OnFantasmasMoved;
+        public event Action? OnGameWin;
 
         public string ProximaDirecao { get; set; } = string.Empty;
+        public string DirecaoAtual { get; set; } = string.Empty;
 
         public void DefinirDirecao(string direcao)
         {
@@ -82,12 +85,14 @@ namespace PacManUno.Models
             var colors = new[] { "red", "blue", "pink", "orange" };
             for (int i = 0; i < 4; i++)
             {
+                var colorPath = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png";
                 Fantasmas.Add(new EntidadeModel
                 {
                     Tipo = TipoEntidade.Fantasma,
                     X = 9 + (i % 3),
-                    Y = 9,
-                    ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png"
+                    Y = 8,
+                    ImagemCaminho = colorPath,
+                    CorOriginal = colorPath
                 });
             }
 
@@ -123,12 +128,12 @@ namespace PacManUno.Models
 
         public void IniciarJogo()
         {
-            _isSuperPillActive = false;
-            _superPillTimer = 0;
+            _superPilulaAtiva = false;
+            _tempoSuperPilula = 0;
             ResetGhostImages();
-            
+
             InicializarMapa();
-            
+
             Pacman.X = 10;
             Pacman.Y = 16;
             Pacman.ImagemCaminho = "ms-appx:///Assets/Images/pacmanbocafechada.png";
@@ -137,7 +142,8 @@ namespace PacManUno.Models
             for (int i = 0; i < Fantasmas.Count; i++)
             {
                 Fantasmas[i].X = 9 + (i % 3);
-                Fantasmas[i].Y = 9;
+                Fantasmas[i].Y = 8;
+                Fantasmas[i].DirecaoAtual = string.Empty;
                 Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png";
             }
 
@@ -153,15 +159,17 @@ namespace PacManUno.Models
         {
             if (!GameRunning) return;
 
-            if (_isSuperPillActive)
+            if (_superPilulaAtiva)
             {
-                _superPillTimer -= 200; 
-                if (_superPillTimer <= 0)
+                _tempoSuperPilula -= 200;
+                if (_tempoSuperPilula <= 0)
                 {
-                    _isSuperPillActive = false;
+                    _superPilulaAtiva = false;
                     ResetGhostImages();
                 }
             }
+
+            Services.AudioController.RepetirSomFantasma();
 
             ProcessarMovimento();
         }
@@ -170,17 +178,32 @@ namespace PacManUno.Models
         {
             if (Pacman == null) return;
 
-            bool moveu = MoverEntidade(Pacman, ProximaDirecao);
+            bool moveu = false;
+
+            if (!string.IsNullOrEmpty(ProximaDirecao))
+            {
+                moveu = MoverEntidade(Pacman, ProximaDirecao, true);
+                if (moveu)
+                {
+                    DirecaoAtual = ProximaDirecao;
+                }
+            }
+
+            if (!moveu && !string.IsNullOrEmpty(DirecaoAtual))
+            {
+                moveu = MoverEntidade(Pacman, DirecaoAtual, false);
+            }
+
             if (moveu)
             {
                 OnPacmanMovedSuccessfully?.Invoke();
             }
-            else if (!string.IsNullOrEmpty(ProximaDirecao))
+            else if (!string.IsNullOrEmpty(ProximaDirecao) || !string.IsNullOrEmpty(DirecaoAtual))
             {
                 OnPacmanStopped?.Invoke();
             }
 
-            bool comeu = CheckCollisions();
+            bool comeu = ChecarColisoes();
             if (comeu)
             {
                 OnEatingStarted?.Invoke();
@@ -194,17 +217,75 @@ namespace PacManUno.Models
             string[] dirs = { "Cima", "Baixo", "Esquerda", "Direita" };
             foreach (var ghost in Fantasmas)
             {
-                if (rng.NextDouble() > 0.6)
+                if (ghost.IsScared && ghost.ScaredUntil.HasValue && DateTime.Now >= ghost.ScaredUntil.Value)
                 {
-                    MoverEntidade(ghost, dirs[rng.Next(dirs.Length)]);
+                    ghost.IsScared = false;
+                    if (ghost.CorOriginal != null)
+                    {
+                        ghost.ImagemCaminho = ghost.CorOriginal;
+                    }
+                }
+
+                if (ghost.IsDead)
+                {
+                    if (ghost.DeadUntil.HasValue && DateTime.Now >= ghost.DeadUntil.Value)
+                    {
+                        ghost.IsDead = false;
+                        ghost.X = 10;
+                        ghost.Y = 8;
+                        ghost.DirecaoAtual = string.Empty;
+                        if (ghost.CorOriginal != null)
+                        {
+                            ghost.ImagemCaminho = ghost.CorOriginal;
+                        }
+                    }
+                    continue;
+                }
+
+                var direcoesPossiveis = new List<string>();
+                foreach (var d in dirs)
+                {
+                    int nx = ghost.X, ny = ghost.Y;
+                    if (d == "Cima") ny--;
+                    else if (d == "Baixo") ny++;
+                    else if (d == "Esquerda") nx--;
+                    else if (d == "Direita") nx++;
+
+                    if (nx < 0) nx = MaxX - 1;
+                    else if (nx >= MaxX) nx = 0;
+
+                    if (!Paredes.Exists(p => p.X == nx && p.Y == ny))
+                        direcoesPossiveis.Add(d);
+                }
+
+                if (direcoesPossiveis.Count > 0)
+                {
+                    string direcaoOposta = "";
+                    if (ghost.DirecaoAtual == "Cima") direcaoOposta = "Baixo";
+                    else if (ghost.DirecaoAtual == "Baixo") direcaoOposta = "Cima";
+                    else if (ghost.DirecaoAtual == "Esquerda") direcaoOposta = "Direita";
+                    else if (ghost.DirecaoAtual == "Direita") direcaoOposta = "Esquerda";
+
+                    if (direcoesPossiveis.Count > 1 && !string.IsNullOrEmpty(direcaoOposta))
+                        direcoesPossiveis.Remove(direcaoOposta);
+
+                    if (string.IsNullOrEmpty(ghost.DirecaoAtual) ||
+                        !direcoesPossiveis.Contains(ghost.DirecaoAtual) ||
+                        direcoesPossiveis.Count > 1)
+                    {
+                        ghost.DirecaoAtual = direcoesPossiveis[rng.Next(direcoesPossiveis.Count)];
+                    }
+
+                    MoverEntidade(ghost, ghost.DirecaoAtual);
                 }
             }
 
-            CheckCollisions();
+            ChecarColisoes();
+            OnFantasmasMoved?.Invoke();
             OnPacmanMoved?.Invoke();
         }
 
-        private bool MoverEntidade(EntidadeModel ent, string direcao)
+        private bool MoverEntidade(EntidadeModel ent, string direcao, bool isProximaDirecao = false)
         {
             if (string.IsNullOrEmpty(direcao)) return false;
             int dx = 0, dy = 0;
@@ -212,19 +293,15 @@ namespace PacManUno.Models
             {
                 case "Cima":
                     dy = -1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Cima.png";
                     break;
                 case "Baixo":
                     dy = 1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Baixo.png";
                     break;
                 case "Esquerda":
                     dx = -1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Esquerda.png";
                     break;
                 case "Direita":
                     dx = 1;
-                    if (ent.Tipo == TipoEntidade.Pacman) ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Direita.png";
                     break;
             }
 
@@ -239,12 +316,38 @@ namespace PacManUno.Models
             {
                 ent.X = nx;
                 ent.Y = ny;
+
+                if (ent.Tipo == TipoEntidade.Pacman)
+                {
+                    switch (direcao)
+                    {
+                        case "Cima": ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Cima.png"; break;
+                        case "Baixo": ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Baixo.png"; break;
+                        case "Esquerda": ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Esquerda.png"; break;
+                        case "Direita": ent.ImagemCaminho = "ms-appx:///Assets/Images/Pac-man-Direita.png"; break;
+                    }
+                }
+
                 return true;
             }
             return false;
         }
 
-        private bool CheckCollisions()
+        private void AtivarModoAssustado()
+        {
+            var tempoAssustado = DateTime.Now.AddSeconds(10);
+            foreach (var ghost in Fantasmas)
+            {
+                if (!ghost.IsDead)
+                {
+                    ghost.IsScared = true;
+                    ghost.ScaredUntil = tempoAssustado;
+                    ghost.ImagemCaminho = "ms-appx:///Assets/Images/pixel-ghost-blue.png";
+                }
+            }
+        }
+
+        private bool ChecarColisoes()
         {
             bool comeu = false;
             var ponto = Pontos.Find(p => p.X == Pacman.X && p.Y == Pacman.Y);
@@ -258,18 +361,26 @@ namespace PacManUno.Models
                 if (ponto.Tipo == TipoEntidade.SuperPonto)
                 {
                     OnComerSuperPonto?.Invoke();
-                    _isSuperPillActive = true;
-                    _superPillTimer = SuperPillDuration;
+                    _superPilulaAtiva = true;
+                    _tempoSuperPilula = DuracaoSuperPilula;
                     SetGhostsVulnerable();
                 }
                 else
                     OnComerPonto?.Invoke();
+
+                if (Pontos.Count == 0)
+                {
+                    GameRunning = false;
+                    _gameTimer.Stop();
+                    OnGameWin?.Invoke();
+                    return comeu;
+                }
             }
 
             var ghost = Fantasmas.Find(g => g.X == Pacman.X && g.Y == Pacman.Y);
             if (ghost != null)
             {
-                if (_isSuperPillActive)
+                if (_superPilulaAtiva)
                 {
                     OnComerFantasma?.Invoke();
                     RespawnGhost(ghost);
@@ -308,12 +419,17 @@ namespace PacManUno.Models
                 Pacman.Y = 16;
                 Pacman.ImagemCaminho = "ms-appx:///Assets/Images/pacmanbocafechada.png";
 
-                var colors = new[] { "red", "blue", "pink", "orange" };
                 for (int i = 0; i < Fantasmas.Count; i++)
                 {
                     Fantasmas[i].X = 9 + (i % 3);
-                    Fantasmas[i].Y = 9;
-                    Fantasmas[i].ImagemCaminho = $"ms-appx:///Assets/Images/pixel-ghost-{colors[i]}.png";
+                    Fantasmas[i].Y = 8;
+                    Fantasmas[i].IsScared = false;
+                    Fantasmas[i].IsDead = false;
+                    Fantasmas[i].DirecaoAtual = string.Empty;
+                    if (Fantasmas[i].CorOriginal != null)
+                    {
+                        Fantasmas[i].ImagemCaminho = Fantasmas[i].CorOriginal!;
+                    }
                 }
             }
         }
@@ -351,8 +467,9 @@ namespace PacManUno.Models
         private void RespawnGhost(EntidadeModel ghost)
         {
             ghost.X = 10;
-            ghost.Y = 9;
-            
+            ghost.Y = 8;
+            ghost.DirecaoAtual = string.Empty;
+
             int index = Fantasmas.IndexOf(ghost);
             var colors = new[] { "red", "blue", "pink", "orange" };
             if (index >= 0)

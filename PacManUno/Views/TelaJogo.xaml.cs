@@ -32,16 +32,24 @@ namespace PacManUno.Views
 
             _jogo = new JogoModel();
             _jogo.OnPacmanMoved += UpdatedPacmanPosition;
-            _jogo.OnGameOver += (venceu) => OnGameOver(venceu);
+            _jogo.OnGameOver += OnGameOver;
+            _jogo.OnGameWin += OnGameWin;
             _jogo.OnPontuacaoChanged += (pontuacao) =>
             {
                 DispatcherQueue.TryEnqueue(() => ScoreText.Text = $"Score: {pontuacao}");
             };
-            _jogo.OnComerFantasma += () => AudioController.PlayEffect("Eating-The-Ghost.wav");
+            _jogo.OnComerFantasma += () => AudioController.TocarEfeito("Eating-The-Ghost.wav");
             _jogo.OnPontoRemovido += RemoverPontoVisual;
 
-            _jogo.OnEatingStarted += () => AudioController.PlayAmbient("Eating-The-Pac-dots.wav");
-            _jogo.OnEatingStopped += () => AudioController.StopAmbient();
+            _jogo.OnEatingStarted += () => AudioController.TocarAmbiente("Eating-The-Pac-dots.wav");
+            _jogo.OnEatingStopped += () => AudioController.PararAmbiente();
+
+            _jogo.OnComerSuperPonto += () =>
+            {
+                AudioController.TocarEfeito("Eating-The-Fruit.wav");
+            };
+
+            _jogo.OnFantasmasMoved += UpdatedGhostPosition;
 
             _jogo.OnVidasChanged += (vidas) => DispatcherQueue.TryEnqueue(() => UpdateLivesUI(vidas));
         }
@@ -90,18 +98,14 @@ namespace PacManUno.Views
                 DrawPoints();
                 DrawPacman();
                 DrawGhosts();
-                AudioController.PlayEffect("Eating-The-Fruit.wav");
-                AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
+                AudioController.TocarEfeito("Eating-The-Fruit.wav");
+                AudioController.TocarSomFantasma("Ghost-Normal-Move.wav");
                 _jogo.IniciarJogo();
             });
         }
 
         private void TelaJogo_KeyDown(object? sender, KeyRoutedEventArgs e)
         {
-            if (!_jogo.GameRunning)
-            {
-                AudioController.PlayAmbient("Ghost-Normal-Move.wav");
-            }
             switch (e.Key)
             {
                 case VirtualKey.Up:
@@ -130,14 +134,14 @@ namespace PacManUno.Views
                 if (_isProcessingGameOver) return;
                 _isProcessingGameOver = true;
 
-                AudioController.StopAmbient();
-                AudioController.StopGhostSound();
-                AudioController.StopMusic();
-                
+                AudioController.PararAmbiente();
+                AudioController.PararSomFantasma();
+                AudioController.PararMusica();
+
                 if (venceu)
-                    AudioController.PlayEffect("Eating-The-Fruit.wav"); 
+                    AudioController.TocarEfeito("Eating-The-Fruit.wav");
                 else
-                    AudioController.PlayEffect("Fail.wav");
+                    AudioController.TocarEfeito("Fail.wav");
 
                 await ScoreService.SaveScoreAsync(_playerName, _jogo.Pontuacao);
 
@@ -151,17 +155,51 @@ namespace PacManUno.Views
                 };
 
                 var result = await dialog.ShowAsync();
-                
+
                 _isProcessingGameOver = false;
 
                 if (result == ContentDialogResult.Primary)
                 {
                     _jogo.IniciarJogo();
-                    AudioController.PlayGhostSound("Ghost-Normal-Move.wav");
+                    AudioController.TocarSomFantasma("Ghost-Normal-Move.wav");
                     DrawPoints();
                     DrawPacman();
                     DrawGhosts();
                     UpdateLivesUI(_jogo.Vidas);
+                }
+                else
+                {
+                    this.Frame.GoBack();
+                }
+            });
+        }
+
+        private void OnGameWin()
+        {
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                AudioController.PararAmbiente();
+                AudioController.PararSomFantasma();
+                AudioController.PararMusica();
+                AudioController.TocarEfeito("Start-Music.wav");
+                await ScoreService.SaveScoreAsync(_playerName, _jogo.Pontuacao);
+
+                ContentDialog dialog = new ContentDialog
+                {
+                    Title = "You Win!",
+                    Content = $"Congratulations! Final Score: {_jogo.Pontuacao}",
+                    PrimaryButtonText = "Restart",
+                    SecondaryButtonText = "Quit",
+                    XamlRoot = this.XamlRoot
+                };
+
+                var result = await dialog.ShowAsync();
+
+                if (result == ContentDialogResult.Primary)
+                {
+                    _jogo.IniciarJogo();
+                    AudioController.TocarSomFantasma("Ghost-Normal-Move.wav");
+                    DrawPoints();
                 }
                 else
                 {
@@ -324,28 +362,46 @@ namespace PacManUno.Views
             });
         }
 
+        private void UpdatedGhostPosition()
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                var fantasmas = _jogo.Fantasmas;
+                for (int i = 0; i < fantasmas.Count && i < _ghostImages.Count; i++)
+                {
+                    var ghost = fantasmas[i];
+                    var img = _ghostImages[i];
+
+                    img.Source = GetCachedImage(ghost.ImagemCaminho);
+
+                    Canvas.SetLeft(img, ghost.X * BlockSize);
+                    Canvas.SetTop(img, ghost.Y * BlockSize);
+                }
+            });
+        }
+
         private void UpdateLivesUI(int vidas)
         {
             LivesText.Text = $"x {vidas}";
             if (vidas < 3 && vidas > 0)
             {
-                AudioController.PlayEffect("Fail.wav");
+                AudioController.TocarEfeito("Fail.wav");
             }
         }
 
         protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
         {
             base.OnNavigatedFrom(e);
-            AudioController.StopAmbient();
-            AudioController.StopGhostSound();
+            AudioController.PararAmbiente();
+            AudioController.PararSomFantasma();
         }
 
         private void BtnBack_Click(object? sender, RoutedEventArgs e)
         {
-            AudioController.PlayEffect("Botão.wav");
+            AudioController.TocarEfeito("Botao.wav");
             _jogo.GameRunning = false;
-            AudioController.StopAmbient();
-            AudioController.StopGhostSound();
+            AudioController.PararAmbiente();
+            AudioController.PararSomFantasma();
             this.Frame.GoBack();
         }
     }

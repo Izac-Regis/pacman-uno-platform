@@ -69,14 +69,14 @@ namespace PacManUno.ViewModels
 
         private void ExecuteIniciarJogo(object? obj)
         {
-            AudioController.PlayEffect("Botão.wav");
+            AudioController.TocarEfeito("Botao.wav");
             RequestStartGame?.Invoke(this, EventArgs.Empty);
         }
 
         private void ExecuteAlternarSom(object? obj)
         {
-            AudioController.PlayEffect("Botão.wav");
-            AudioController.ToggleMute("Start-Music.wav");
+            AudioController.TocarEfeito("Botao.wav");
+            AudioController.AlternarMudo("Start-Music.wav");
             AtualizarIconeSom();
         }
 
@@ -90,13 +90,13 @@ namespace PacManUno.ViewModels
 
         private void ExecuteSair(object? obj)
         {
-            AudioController.PlayEffect("Botão.wav");
+            AudioController.TocarEfeito("Botao.wav");
             RequestExit?.Invoke(this, EventArgs.Empty);
         }
 
         private void ExecuteVerRecordes(object? obj)
         {
-            AudioController.PlayEffect("Botão.wav");
+            AudioController.TocarEfeito("Botao.wav");
             RequestShowScores?.Invoke(this, EventArgs.Empty);
         }
 

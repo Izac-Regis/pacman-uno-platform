@@ -16,14 +16,14 @@ namespace PacManUno.Views
         protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
         {
             base.OnNavigatedTo(e);
-            AudioController.StopGhostSound(); 
-            DispatcherQueue.TryEnqueue(() => AudioController.PlayMusic("Start-Music.wav"));
+            AudioController.PararSomFantasma();
+            DispatcherQueue.TryEnqueue(() => AudioController.TocarMusica("Start-Music.wav"));
         }
 
         protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
         {
             base.OnNavigatedFrom(e);
-            AudioController.StopMusic();
+            AudioController.PararMusica();
         }
 
         public MenuViewModel ViewModel => (MenuViewModel)DataContext;
