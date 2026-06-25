@@ -14,6 +14,8 @@ using Windows.System;
 
 namespace PacManUno.Views;
 
+// TelaJogo é a View principal onde o gameplay acontece.
+// A função dessa classe é apenas escutar o GameEngine e "desenhar" as coisas na tela.
 public sealed partial class TelaJogo : Page
 {
     private GameEngine _jogo;
@@ -55,6 +57,8 @@ public sealed partial class TelaJogo : Page
         _jogo.OnVidasChanged += (vidas) => DispatcherQueue.TryEnqueue(() => UpdateLivesUI(vidas));
     }
 
+    // Quando a tela carregar, vamos focar o teclado nela, pedir o nome do jogador
+    // e desenhar o estado inicial do mapa (paredes, pontos, pacman).
     private void TelaJogo_Loaded(object? sender, RoutedEventArgs e)
     {
 
@@ -105,6 +109,7 @@ public sealed partial class TelaJogo : Page
         });
     }
 
+    // Captura as setas do teclado para definir a próxima direção do Pac-Man.
     private void TelaJogo_KeyDown(object? sender, KeyRoutedEventArgs e)
     {
         switch (e.Key)
@@ -209,6 +214,7 @@ public sealed partial class TelaJogo : Page
         });
     }
 
+    // Desenha os blocos azuis (paredes) na tela baseados na lista do GameEngine.
     private void DrawWalls()
     {
         foreach (var wall in _jogo.Paredes)
@@ -277,6 +283,7 @@ public sealed partial class TelaJogo : Page
         });
     }
 
+    // Cria ou atualiza a imagem do Pac-Man na tela (mudando a imagem de acordo com a direção).
     private void DrawPacman()
     {
         var pacman = _jogo.Pacman;

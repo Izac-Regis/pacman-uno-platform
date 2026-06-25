@@ -45,14 +45,19 @@ Desenvolver um jogo do zero traz desafios bem diferentes de criar sistemas comer
 * **.NET 10 SDK** (instalado na máquina)
 * **IDE:** Visual Studio 2022 ou VS Code (com a extensão C# Dev Kit instalada)
 
-### Passos para rodar
-1. Clone o repositório para sua máquina:
+### 💜 Passos para rodar (Visual Studio 2022)
+1. Clone o repositório e abra o arquivo `PacManUno.sln`.
+2. Defina o projeto `PacManUno` como o projeto de inicialização.
+3. Clique em "Iniciar" (ou aperte `F5`).
+
+### 💻 Passos para rodar (VS Code / Terminal)
+1. Clone o repositório e abra a pasta do projeto no VS Code.
+2. Abra o terminal integrado (`Ctrl + '`).
+3. Execute o comando abaixo para compilar e rodar a versão Desktop:
    ```bash
-   git clone https://github.com/seu-usuario/nome-do-repositorio.git
+   dotnet run --project PacManUno -f net10.0-desktop
    ```
-2. Abra o arquivo de solução `PacManUno.sln` no seu editor.
-3. Restaure os pacotes NuGet e compile a aplicação.
-4. Execute o projeto alvo `PacManUno`.
+*(Nota de ambiente: Caso utilize Windows 11 com o Smart App Control ativado, pode ser necessário rodar o projeto de um Dev Drive ou desativar o bloqueio temporário de binários não assinados)*
 
 ---
 

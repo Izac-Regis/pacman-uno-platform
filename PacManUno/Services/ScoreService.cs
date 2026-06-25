@@ -8,6 +8,8 @@ using Windows.Storage;
 
 namespace PacManUno.Services;
 
+// ScoreService é como se fosse o "banco de dados" do jogo.
+// Ele pega os recordes e salva num arquivo chamado scores.json no computador do jogador.
 public static class ScoreService
 {
     private const string FileName = "scores.json";
@@ -17,6 +19,8 @@ public static class ScoreService
         return await LoadScoresInternalAsync();
     }
 
+    // Salva a pontuação do jogador no final do jogo.
+    // Ele organiza a lista pra mostrar só os 4 melhores (Top 4).
     public static async Task SaveScoreAsync(string name, int score)
     {
         try
@@ -37,6 +41,7 @@ public static class ScoreService
         }
     }
 
+    // Função escondida (privada) que faz o trabalho pesado de ler o arquivo json.
     private static async Task<List<ScoreEntry>> LoadScoresInternalAsync()
     {
         StorageFolder localFolder = ApplicationData.Current.LocalFolder;

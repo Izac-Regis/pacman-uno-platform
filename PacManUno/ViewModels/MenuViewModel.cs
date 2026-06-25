@@ -8,12 +8,15 @@ using PacManUno.Services;
 
 namespace PacManUno.ViewModels;
 
+// O MenuViewModel é quem manda na Tela de Menu.
+// Ele decide o que os botões fazem e avisa a interface quando precisa mudar de tela.
 public class MenuViewModel : INotifyPropertyChanged
 {
     public event EventHandler? RequestStartGame;
     public event EventHandler? RequestShowScores;
     public event EventHandler? RequestExit;
 
+    // Guarda o caminho da imagem atual do botão de som (alto-falante ligado ou com um 'x')
     private string _somImagemCaminho = string.Empty;
     public string SomImagemCaminho
     {
@@ -30,6 +33,7 @@ public class MenuViewModel : INotifyPropertyChanged
 
 
 
+    // Estes 'Commands' são ações ligadas diretamente aos botões lá no XAML.
     public ICommand IniciarJogoCommand { get; }
     public ICommand AlternarSomCommand { get; }
     public ICommand SairCommand { get; }
@@ -45,6 +49,7 @@ public class MenuViewModel : INotifyPropertyChanged
         VerRecordesCommand = new RelayCommand(ExecuteVerRecordes);
     }
 
+    // Dispara um "aviso" pedindo pra trocar pra tela de Jogo
     private void ExecuteIniciarJogo(object? obj)
     {
         AudioController.TocarEfeito("Botao.wav");

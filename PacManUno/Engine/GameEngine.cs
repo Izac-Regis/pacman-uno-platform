@@ -5,6 +5,8 @@ using PacManUno.Models;
 
 namespace PacManUno.Engine;
 
+// A GameEngine é o "coração" do jogo. Aqui não tem interface gráfica,
+// apenas a matemática e a lógica de como o Pac-Man e os fantasmas funcionam.
 public class GameEngine
 {
     private System.Timers.Timer _gameTimer = null!;
@@ -18,6 +20,8 @@ public class GameEngine
     private const double DuracaoSuperPilula = 7000;
 
 
+    // Representação do mapa usando uma matriz 2D.
+    // 0 = Caminho livre com pontinho, 1 = Parede, 2 = Super Pílula, 9 = Ninho dos fantasmas
     private readonly int[,] _mapa = new int[,]
     {
         { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
@@ -153,6 +157,8 @@ public class GameEngine
         OnVidasChanged?.Invoke(Vidas);
     }
 
+    // O GameLoop roda num cronômetro (timer). A cada "tique" do relógio,
+    // ele move os personagens e checa colisões.
     private void GameLoop(object? sender, ElapsedEventArgs e)
     {
         if (!GameRunning) return;
@@ -202,6 +208,8 @@ public class GameEngine
             OnEatingStopped?.Invoke();
         }
 
+        // A "Inteligência" dos fantasmas. Eles sorteiam direções em cada encruzilhada,
+        // mas têm uma regra básica: tentar não voltar pelo caminho que vieram.
         var rng = new Random();
         string[] dirs = { "Cima", "Baixo", "Esquerda", "Direita" };
         foreach (var ghost in Fantasmas)
@@ -322,6 +330,7 @@ public class GameEngine
         return false;
     }
 
+    // Checa se o Pac-Man bateu em um pontinho, super pílula ou fantasma.
     private bool ChecarColisoes()
     {
         bool comeu = false;
