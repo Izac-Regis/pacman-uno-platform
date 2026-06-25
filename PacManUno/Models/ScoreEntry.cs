@@ -1,12 +1,11 @@
-﻿using System;
+using System;
 
-namespace PacManUno.Models
+namespace PacManUno.Models;
+
+public class ScoreEntry
 {
-    public class ScoreEntry
-    {
-        public string? Name { get; set; }
-        public int Score { get; set; }
-        public DateTime Date { get; set; }
-    }
+    public string? Name { get; set; }
+    public int Score { get; set; }
+    public DateTime Date { get; set; }
 }
 
